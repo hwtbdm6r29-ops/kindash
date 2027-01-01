@@ -1,6 +1,6 @@
 # KINDASH - Deine Orte fuers Wetter. Ein Ort pro Zeile.
 # Zeilen mit # werden ignoriert. Zum Aendern: Namen bearbeiten und Datei speichern.
-Salzburg
-Krk
-Prag
+Tamsweg
+Gorniki Vivodinski
+Crikvenica
 Budapest
