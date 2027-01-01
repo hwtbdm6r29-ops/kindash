@@ -34,10 +34,12 @@ jobs:
       - name: Bild rendern
         run: node render.js
 
-      - name: Bild committen
+      - name: Bild veroeffentlichen
         run: |
           git config user.name "kindash-bot"
           git config user.email "actions@users.noreply.github.com"
+          git checkout --orphan output
+          git rm -r --cached . > /dev/null
           git add dash-kindle.png dash.png data.json
-          git commit -m "Dashboard aktualisiert" || echo "nichts zu committen"
-          git push
+          git commit -m "Dashboard aktualisiert"
+          git push --force origin output
