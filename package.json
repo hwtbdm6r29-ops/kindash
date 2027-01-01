@@ -1,0 +1,12 @@
+{
+  "name": "kindash-render",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rendert das KINDASH-Dashboard als Bild fuers Kindle.",
+  "scripts": {
+    "build": "node fetch.js && node render.js"
+  },
+  "dependencies": {
+    "playwright": "^1.48.0"
+  }
+}

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<title>KINDASH Render</title>
+<style>
+  html,body{margin:0;padding:0;background:#fff}
+  #c{display:block}
+</style>
+<canvas id="c" width="1024" height="758"></canvas>
+<script>
+// KINDASH Render-Seite. Zeichnet das Dashboard (1024x758 Querformat, 16 Graustufen).
+// ?k=1  -> fuer das Kindle um 90 Grad gedreht (758x1024 Hochformat).
+// Liest data.json; ohne Datei Beispieldaten. Setzt danach window.__done = true.
+const SAMPLE = {
+  stand:"17:26", datum:"Freitag, 1. Jänner 2027",
+  orte:[
+    {name:"Salzburg",temp:5,code:3,min:-1,max:7},
+    {name:"Krk",temp:4,code:0,min:1,max:7},
+    {name:"Prag",temp:5,code:3,min:4,max:6},
+    {name:"Budapest",temp:6,code:0,min:4,max:9}
+  ],
+  spruch:{text:"Most people achieved their greatest success one step beyond what looked like their greatest failure.",autor:"Brian Tracy",quelle:"zenquotes.io"}
+};
+
+const W=1024, H=758;
+const KINDLE = new URLSearchParams(location.search).has("k");
+const cv = document.getElementById("c");
+let ctx;  // aktuelles Zeichenziel (Helfer nutzen diese Variable)
+
+const INK="#000", SUB="#555", FAINT="#999";
+
+function codeInfo(c){
+  if(c===0)return{t:"klar",icon:"sonne"};
+  if(c===1)return{t:"heiter",icon:"heiter"};
+  if(c===2)return{t:"wolkig",icon:"wolkig"};
+  if(c===3)return{t:"bedeckt",icon:"wolke"};
+  if(c===45||c===48)return{t:"Nebel",icon:"nebel"};
+  if(c>=51&&c<=57)return{t:"Niesel",icon:"regen"};
+  if(c>=61&&c<=67)return{t:"Regen",icon:"regen"};
+  if(c>=71&&c<=77)return{t:"Schnee",icon:"schnee"};
+  if(c>=80&&c<=82)return{t:"Schauer",icon:"regen"};
+  if(c>=85&&c<=86)return{t:"Schnee",icon:"schnee"};
+  if(c>=95)return{t:"Gewitter",icon:"gewitter"};
+  return{t:"-",icon:"wolke"};
+}
+function txt(s,x,y,font,color,align){ctx.font=font;ctx.fillStyle=color||INK;ctx.textAlign=align||"left";ctx.textBaseline="alphabetic";ctx.fillText(s,x,y);}
+function circ(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}
+
+// --- Wetter-Symbole (fuellbasiert, ohne Zipfel) ---
+function sun(cx,cy,r){
+  ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.fillStyle="#fff";
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*(r+6),cy+Math.sin(a)*(r+6));ctx.lineTo(cx+Math.cos(a)*(r+15),cy+Math.sin(a)*(r+15));ctx.stroke();}
+  ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();ctx.stroke();
+}
+function cloud(cx,cy,s,fill){
+  ctx.fillStyle=fill||"#b4b4b4";
+  circ(cx-s*0.55,cy+s*0.08,s*0.5);
+  circ(cx-s*0.02,cy-s*0.28,s*0.6);
+  circ(cx+s*0.5,cy-s*0.02,s*0.46);
+  circ(cx+s*0.18,cy+s*0.16,s*0.5);
+  ctx.fillRect(cx-s*0.95,cy+s*0.06,s*1.75,s*0.5);
+}
+function heiter(cx,cy,s){sun(cx+s*0.45,cy-s*0.45,s*0.4);cloud(cx,cy+s*0.12,s*0.9,"#d2d2d2");}
+function regen(cx,cy,s){cloud(cx,cy-s*0.18,s*0.92,"#a8a8a8");ctx.strokeStyle="#333";ctx.lineWidth=4;ctx.lineCap="round";for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(cx+i*s*0.42,cy+s*0.5);ctx.lineTo(cx+i*s*0.42-6,cy+s*0.92);ctx.stroke();}ctx.lineCap="butt";}
+function schnee(cx,cy,s){cloud(cx,cy-s*0.18,s*0.92,"#bcbcbc");ctx.fillStyle="#333";for(let i=-1;i<=1;i++)circ(cx+i*s*0.42,cy+s*0.68,5);}
+function nebel(cx,cy,s){ctx.strokeStyle=INK;ctx.lineWidth=5;ctx.lineCap="round";for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(cx-s,cy-s*0.55+i*s*0.42);ctx.lineTo(cx+s,cy-s*0.55+i*s*0.42);ctx.stroke();}ctx.lineCap="butt";}
+function gewitter(cx,cy,s){cloud(cx,cy-s*0.18,s*0.92,"#a8a8a8");ctx.fillStyle=INK;ctx.beginPath();ctx.moveTo(cx-4,cy+s*0.4);ctx.lineTo(cx+s*0.22,cy+s*0.4);ctx.lineTo(cx,cy+s*0.72);ctx.lineTo(cx+s*0.18,cy+s*0.72);ctx.lineTo(cx-s*0.2,cy+s*1.1);ctx.lineTo(cx-2,cy+s*0.78);ctx.lineTo(cx-s*0.2,cy+s*0.78);ctx.closePath();ctx.fill();}
+function drawIcon(n,cx,cy,s){
+  if(n==="sonne")return sun(cx,cy,s*0.7);
+  if(n==="heiter")return heiter(cx,cy,s);
+  if(n==="wolkig")return cloud(cx,cy,s,"#c4c4c4");
+  if(n==="wolke")return cloud(cx,cy,s,"#a4a4a4");
+  if(n==="regen")return regen(cx,cy,s);
+  if(n==="schnee")return schnee(cx,cy,s);
+  if(n==="nebel")return nebel(cx,cy,s);
+  if(n==="gewitter")return gewitter(cx,cy,s);
+  cloud(cx,cy,s,"#b4b4b4");
+}
+function wrap(s,maxW,font){ctx.font=font;const words=String(s).split(" ");const lines=[];let line="";for(const w of words){const t=line?line+" "+w:w;if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=w;}else line=t;}if(line)lines.push(line);return lines;}
+
+function paint(data){
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
+  txt(data.datum,48,56,"600 30px system-ui, sans-serif",INK);
+  ctx.strokeStyle="#000";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(48,82);ctx.lineTo(976,82);ctx.stroke();
+
+  const top0=104,rowH=142;
+  data.orte.slice(0,4).forEach((o,i)=>{
+    const top=top0+i*rowH,mid=top+rowH/2;
+    if(i>0){ctx.strokeStyle="#dddddd";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(48,top);ctx.lineTo(620,top);ctx.stroke();}
+    const ci=codeInfo(o.code);
+    drawIcon(ci.icon,118,mid-6,40);
+    txt(Math.round(o.temp)+"°",200,mid+22,"700 66px system-ui, sans-serif",INK);
+    txt(o.name,360,top+44,"700 30px system-ui, sans-serif",INK);
+    txt(ci.t,360,top+80,"400 25px system-ui, sans-serif",SUB);
+    txt("tief "+Math.round(o.min)+"°    hoch "+Math.round(o.max)+"°",360,top+114,"400 22px system-ui, sans-serif",FAINT);
+  });
+
+  ctx.strokeStyle="#000";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(648,104);ctx.lineTo(648,672);ctx.stroke();
+  const px=684,pw=292;
+  txt("M O T I V A T I O N",px,134,"700 20px system-ui, sans-serif",INK);
+  const ql=wrap("„"+data.spruch.text+"”",pw,"italic 29px Georgia, serif");
+  let qy=186;ctx.font="italic 29px Georgia, serif";ctx.fillStyle=INK;ctx.textAlign="left";
+  for(const l of ql){ctx.fillText(l,px,qy);qy+=40;}
+  txt("— "+data.spruch.autor,px,qy+18,"600 22px system-ui, sans-serif",SUB);
+  txt(data.spruch.quelle||"",px,664,"400 16px system-ui, sans-serif",FAINT);
+
+  txt("Aktualisiert "+data.stand,W/2,712,"400 20px system-ui, sans-serif",SUB,"center");
+}
+
+function quantize(w,h){const img=ctx.getImageData(0,0,w,h),d=img.data;for(let p=0;p<d.length;p+=4){const g=Math.round((.299*d[p]+.587*d[p+1]+.114*d[p+2])/17)*17;d[p]=d[p+1]=d[p+2]=g;}ctx.putImageData(img,0,0);}
+
+function render(data){
+  if(KINDLE){
+    const off=document.createElement("canvas");off.width=W;off.height=H;
+    ctx=off.getContext("2d",{willReadFrequently:true});
+    paint(data);quantize(W,H);
+    cv.width=H;cv.height=W;                 // 758 x 1024
+    const out=cv.getContext("2d");
+    out.save();out.translate(H,0);out.rotate(Math.PI/2);out.drawImage(off,0,0);out.restore();
+  }else{
+    cv.width=W;cv.height=H;
+    ctx=cv.getContext("2d",{willReadFrequently:true});
+    paint(data);quantize(W,H);
+  }
+}
+
+fetch("data.json").then(r=>r.ok?r.json():Promise.reject()).then(render).catch(()=>render(SAMPLE)).finally(()=>{window.__done=true;});
+</script>
+</html>
