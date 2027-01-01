@@ -1,45 +1,37 @@
-name: KINDASH rendern
+// KINDASH - Rendern. Laedt dash.html, zeichnet das Dashboard und speichert:
+//   dash-kindle.png  (758x1024, fuers Kindle gedreht)
+//   dash.png         (1024x758, Querformat-Vorschau)
+const { chromium } = require("playwright");
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
 
-on:
-  schedule:
-    - cron: "*/15 * * * *"
-  workflow_dispatch: {}
+const PORT = 8021;
+const ROOT = __dirname;
 
-permissions:
-  contents: write
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent(req.url.split("?")[0]).replace(/^\//, "") || "dash.html";
+  const full = path.join(ROOT, p);
+  if (!full.startsWith(ROOT) || !fs.existsSync(full)) { res.statusCode = 404; res.end(); return; }
+  const ct = p.endsWith(".html") ? "text/html" : p.endsWith(".json") ? "application/json" : "application/octet-stream";
+  res.setHeader("Content-Type", ct);
+  res.end(fs.readFileSync(full));
+});
 
-concurrency:
-  group: kindash-render
-  cancel-in-progress: false
+async function shoot(page, url, file) {
+  await page.goto(url);
+  await page.waitForFunction("window.__done===true", { timeout: 30000 });
+  const el = await page.$("#c");
+  await el.screenshot({ path: path.join(ROOT, file) });
+  console.log("geschrieben:", file);
+}
 
-jobs:
-  render:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
-      - name: Abhaengigkeiten installieren
-        run: npm install
-
-      - name: Chromium installieren
-        run: npx playwright install --with-deps chromium
-
-      - name: Daten holen
-        run: node fetch.js
-
-      - name: Bild rendern
-        run: node render.js
-
-      - name: Bild veroeffentlichen
-        run: |
-          git config user.name "kindash-bot"
-          git config user.email "actions@users.noreply.github.com"
-          git checkout --orphan output
-          git rm -r --cached . > /dev/null
-          git add dash-kindle.png dash.png data.json
-          git commit -m "Dashboard aktualisiert"
-          git push --force origin output
+(async () => {
+  await new Promise(r => server.listen(PORT, r));
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ deviceScaleFactor: 1 });
+  await shoot(page, `http://127.0.0.1:${PORT}/dash.html?k=1`, "dash-kindle.png");
+  await shoot(page, `http://127.0.0.1:${PORT}/dash.html`, "dash.png");
+  await browser.close();
+  server.close();
+})();
