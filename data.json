@@ -1,11 +1,35 @@
 {
-  "stand": "17:26",
+  "stand": "17:58",
   "datum": "Freitag, 1. Jänner 2027",
   "orte": [
-    { "name": "Salzburg", "temp": 5, "code": 3, "min": -1, "max": 7 },
-    { "name": "Krk", "temp": 4, "code": 0, "min": 1, "max": 7 },
-    { "name": "Prag", "temp": 5, "code": 3, "min": 4, "max": 6 },
-    { "name": "Budapest", "temp": 6, "code": 0, "min": 4, "max": 9 }
+    {
+      "name": "Salzburg",
+      "temp": 5.6,
+      "code": 3,
+      "min": -0.6,
+      "max": 7.2
+    },
+    {
+      "name": "Krk",
+      "temp": 3.3,
+      "code": 0,
+      "min": 1.4,
+      "max": 6.6
+    },
+    {
+      "name": "Prag",
+      "temp": 4.6,
+      "code": 3,
+      "min": 3.5,
+      "max": 6.4
+    },
+    {
+      "name": "Budapest",
+      "temp": 5.9,
+      "code": 0,
+      "min": 4.1,
+      "max": 8.8
+    }
   ],
   "spruch": {
     "text": "Most people achieved their greatest success one step beyond what looked like their greatest failure.",
