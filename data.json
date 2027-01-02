@@ -1,0 +1,39 @@
+{
+  "stand": "15:07",
+  "datum": "Samstag, 2. Jänner 2027",
+  "orte": [
+    {
+      "name": "Tamsweg",
+      "temp": -0.1,
+      "code": 73,
+      "min": -4.2,
+      "max": 0.4
+    },
+    {
+      "name": "Gorniki Vivodinski",
+      "temp": 9.2,
+      "code": 61,
+      "min": 0.9,
+      "max": 9.7
+    },
+    {
+      "name": "Crikvenica",
+      "temp": 11.3,
+      "code": 63,
+      "min": 8.7,
+      "max": 12.8
+    },
+    {
+      "name": "Budapest",
+      "temp": 8.4,
+      "code": 3,
+      "min": 4.2,
+      "max": 8.6
+    }
+  ],
+  "spruch": {
+    "text": "The less people know, the more stubbornly they know it.",
+    "autor": "Osho",
+    "quelle": "zenquotes.io"
+  }
+}
